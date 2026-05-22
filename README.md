@@ -262,19 +262,41 @@ Returns the full product catalog.
 
 ### 🛍️ Store — Product Catalog
 
-![HeyCart Store](docs/screenshots/store.png)
+![HeyCart Store](docs/screenshots/1.png)
 
-Browse products by category (Electronics, Wearables, Accessories, Tablets). Clicking a product takes you to the order flow.
+Browse products by category (Electronics, Wearables, Accessories, Tablets). Each product card shows live stock status, ratings, and price pulled from MySQL via the REST API.
 
 ---
 
-### 🤖 AI Support — Chat with SSE Streaming
+### 📦 My Orders — Order History Dashboard
 
-![HeyCart AI Support](docs/screenshots/chat.png)
+![My Orders](docs/screenshots/2.png)
 
-The AI Support tab connects to `POST /api/chat/stream`. Spring AI orchestrates the agentic loop — Gemini decides which `@Tool` to call, executes it against MySQL, and streams the response token-by-token back to the browser via Server-Sent Events (SSE).
+Order history for the selected customer with status summary cards (Pending, Shipped, Delivered, Cancelled). Data is fetched via `GET /api/orders/customer/{customerId}`. The hint at the bottom nudges users to try the AI Support tab — changes made by the agent are reflected here after refresh.
 
-**Quick-prompt buttons** (bottom row) are hardcoded in `ChatWindow.jsx` and surface only when the chat is empty — they show users what the agent can do without any instructions.
+---
+
+### 🤖 AI Support — Order Status & Refund Request
+
+![AI Support - Order Status](docs/screenshots/4.png)
+
+The AI Support tab streams responses via `POST /api/chat/stream` using SSE. Here Gemini calls `getOrderStatus("ORD-101")` → hits MySQL → streams back the result. The follow-up refund request triggers `requestRefund()` in the same conversation using memory.
+
+---
+
+### 🧠 Context-Aware Conversation
+
+![AI Support - Context](docs/screenshots/3.png)
+
+The agent understands follow-up messages without repeating the order ID. "i dont need it anymore" correctly maps to the refund request from earlier in the conversation — powered by `MessageWindowChatMemory` retaining the last 10 messages per session.
+
+---
+
+### ❌ Order Cancellation
+
+![AI Support - Cancel](docs/screenshots/5.png)
+
+Cancelling order ORD-102 — the agent calls `cancelOrder("ORD-102")`, updates the status in MySQL via JPA, and confirms in natural language. Only `PENDING` orders can be cancelled; the `@Tool` method enforces this rule and returns an error message to Gemini if the status check fails.
 
 ---
 
